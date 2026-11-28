@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trusty Deals</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--ink:#14212b;--muted:#5b6b78;--line:#d9e1e7;--tag:#ffc93c;--tagink:#14212b;--ok:#1f7a4d;--okbg:#e2f3ea;--bad:#b3261e;--badbg:#fbe6e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171d;--surface:#18232b;--ink:#eef3f6;--muted:#9aabb7;--line:#2a3944;--ok:#6fd49c;--okbg:#17352a;--bad:#ff8a80;--badbg:#3a1f1d;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 20px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+#q{flex:1 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.deal{display:grid;grid-template-columns:84px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.off{background:var(--tag);color:var(--tagink);font-weight:800;font-size:1.5rem;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+.deal h2{font-size:1.05rem;margin:0 0 4px}
+.price{font-weight:800;font-size:1.2rem}
+.was{color:var(--muted);text-decoration:line-through;margin-left:6px}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem;margin-top:6px}
+.ok{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:999px;font-weight:600}
+.go{margin-left:auto;background:var(--ink);color:var(--bg);text-decoration:none;padding:7px 14px;border-radius:8px;font-weight:600}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+form{display:grid;gap:10px;margin-top:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+button.add{background:var(--tag);color:var(--tagink);border:0;border-radius:8px;padding:11px;font-weight:800;cursor:pointer}
+#msg{padding:10px 12px;border-radius:8px;display:none}
+#msg.ok2{display:block;background:var(--okbg);color:var(--ok)}
+#msg.bad{display:block;background:var(--badbg);color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:32px}
+.note{font-size:.85rem;color:var(--muted);margin-top:20px}
+@media (max-width:520px){.deal{grid-template-columns:64px 1fr}.off{font-size:1.15rem}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Trusty Deals</h1>
+  <p class="sub">Only deals from retailers we trust. Every link is checked against our approved list.</p>
+
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search deals" aria-label="Search deals">
+    <select id="sort" aria-label="Sort deals">
+      <option value="new">Newest</option>
+      <option value="off">Biggest discount</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+
+  <details>
+    <summary>Submit a deal</summary>
+    <form id="f" novalidate>
+      <label>Deal title<input id="t" required maxlength="100"></label>
+      <div class="row">
+        <label>Deal price ($)<input id="p" type="number" step="0.01" min="0" required></label>
+        <label>Normal price ($)<input id="w" type="number" step="0.01" min="0" required></label>
+      </div>
+      <div class="row">
+        <label>Category
+          <select id="c"><option>Tech</option><option>Home</option><option>Grocery</option><option>Tools</option><option>Other</option></select>
+        </label>
+        <label>Link to the deal<input id="u" type="url" placeholder="https://www.jbhifi.com.au/..." required></label>
+      </div>
+      <button class="add" type="submit">Check link and post deal</button>
+      <div id="msg" role="status"></div>
+    </form>
+  </details>
+
+  <p class="note">Deals found on 22 Nov 2026 (a snapshot, not live). OzBargain links open the deal post, which has its own Go to Deal button to the store. Check price and stock at the store before you buy.</p>
+</div>
+
+<script>
+// 1. THE ALLOWLIST: the heart of the scam protection. Add retailers here.
+const TRUSTED = {
+  "jbhifi.com.au": "JB Hi-Fi",
+  "officeworks.com.au": "Officeworks",
+  "amazon.com.au": "Amazon AU",
+  "kmart.com.au": "Kmart",
+  "bunnings.com.au": "Bunnings",
+  "woolworths.com.au": "Woolworths",
+  "coles.com.au": "Coles",
+  "harveynorman.com.au": "Harvey Norman",
+  "thegoodguys.com.au": "The Good Guys",
+  "mobileciti.com.au": "Mobileciti",
+  "ozbargain.com.au": "OzBargain"
+};
+
+// Returns the retailer name if the link is https and the hostname is exactly
+// a trusted domain or a subdomain of it. "jbhifi.com.au.evil.shop" fails.
+function checkUrl(raw){
+  try{
+    const u = new URL(raw);
+    if(u.protocol !== "https:") return null;
+    const h = u.hostname.toLowerCase();
+    for(const d in TRUSTED){ if(h === d || h.endsWith("." + d)) return TRUSTED[d]; }
+  }catch(e){}
+  return null;
+}
+
+// 2. THE DATA: starts with sample deals, then remembers new ones in the browser.
+let SAMPLE = [];
+let deals = [];
+fetch("deals.json?v=" + Date.now()).then(r => r.json()).then(j => {
+  // Defence in depth: only show deals whose link passes the trusted list.
+  SAMPLE = j.deals.map(d => ({...d, t: Date.parse(d.firstSeen) || 0, retailer: checkUrl(d.url)})).filter(d => d.retailer);
+  let saved = [];
+  try{ saved = JSON.parse(localStorage.getItem("userDeals") || "[]"); }catch(e){}
+  deals = saved.concat(SAMPLE);
+  if(j.updatedAt) document.querySelector(".sub").textContent += " Updated " + new Date(j.updatedAt).toLocaleString("en-AU") + ".";
+  render();
+}).catch(() => { document.getElementById("list").innerHTML = '<div class="empty">Could not load deals. Try again soon.</div>'; });
+
+let cat = "All";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = d => d.was ? Math.round((1 - d.price / d.was) * 100) : (d.off || 0);
+
+// 3. THE PAGE: draw chips and the list from the data.
+function render(){
+  const cats = ["All"].concat([...new Set(deals.map(d => d.cat))]);
+  $("chips").innerHTML = cats.map(c =>
+    `<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  const q = $("q").value.trim().toLowerCase();
+  let out = deals.filter(d => (cat==="All" || d.cat===cat) && d.title.toLowerCase().includes(q));
+  out.sort($("sort").value === "off" ? (a,b) => pct(b)-pct(a) : (a,b) => b.t-a.t);
+  $("list").innerHTML = out.length ? out.map(d => `
+    <article class="deal">
+      <div class="off"${(d.badge || !d.was) ? ' style="font-size:.95rem;padding:4px"' : ''}>${d.badge ? esc(d.badge) : d.was ? pct(d) + '%<br>off' : 'Deal'}</div>
+      <div>
+        <h2>${esc(d.title)}</h2>
+        ${d.price != null ? `<span class="price">$${d.price.toFixed(2)}</span>` : ''}${d.was ? `<span class="was">$${d.was.toFixed(2)}</span>` : ''}
+        <div class="meta">
+          <span class="ok" title="Store is on our trusted list">${esc(d.store || d.retailer)}</span><span>${esc(d.cat)}</span>${d.retailer === 'OzBargain' ? '<span>via OzBargain</span>' : ''}
+          <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener nofollow sponsored">View deal</a>
+        </div>
+      </div>
+    </article>`).join("") : `<div class="empty">No deals match. Try a different search or category.</div>`;
+}
+
+$("chips").addEventListener("click", e => { const c = e.target.dataset.c; if(c){ cat = c; render(); } });
+$("q").addEventListener("input", render);
+$("sort").addEventListener("change", render);
+
+// 4. SUBMITTING: the link must pass the allowlist or the deal is rejected.
+$("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const msg = $("msg");
+  const price = parseFloat($("p").value), was = parseFloat($("w").value);
+  const title = $("t").value.trim(), url = $("u").value.trim();
+  if(!title || !(price >= 0) || !(was > price)){
+    msg.className = "bad"; msg.textContent = "Add a title, and make sure the normal price is higher than the deal price."; return;
+  }
+  const retailer = checkUrl(url);
+  if(!retailer){
+    msg.className = "bad";
+    msg.textContent = "Rejected: that link is not an https link to a trusted retailer. Approved: " + Object.values(TRUSTED).join(", ") + ".";
+    return;
+  }
+  const deal = {id:Date.now(),title,price,was,cat:$("c").value,url,retailer,t:Date.now()};
+  deals.unshift(deal);
+  try{ localStorage.setItem("userDeals", JSON.stringify(deals.filter(d => d.id > 1e9))); }catch(e){}
+  msg.className = "ok2"; msg.textContent = "Posted. Link verified as " + retailer + ".";
+  $("f").reset(); render();
+});
+
+render();
+</script>
+</body>
+</html>
