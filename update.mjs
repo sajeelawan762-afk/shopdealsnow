@@ -1,8 +1,9 @@
-// Runs every 30 minutes on GitHub Actions. Adds new deals to deals.json,
-// removes old ones, and only keeps links to trusted stores.
+// Runs every 30 minutes on GitHub Actions.
+// It keeps deals.json tidy: removes expired deals and any link that is not
+// on the trusted list. New sources (affiliate feeds) plug in below.
 import { readFile, writeFile } from "node:fs/promises";
 
-const MAX_AGE_DAYS = 7;   // deals older than this are dropped
+const MAX_AGE_DAYS = 7;   // deals with no "expires" date are dropped after this
 const MAX_DEALS = 300;
 
 // THE ALLOWLIST (same as the website). Add retailers here.
@@ -16,8 +17,7 @@ const TRUSTED = {
   "coles.com.au": "Coles",
   "harveynorman.com.au": "Harvey Norman",
   "thegoodguys.com.au": "The Good Guys",
-  "mobileciti.com.au": "Mobileciti",
-  "ozbargain.com.au": "OzBargain"
+  "mobileciti.com.au": "Mobileciti"
 };
 
 function checkUrl(raw) {
@@ -31,57 +31,13 @@ function checkUrl(raw) {
 }
 
 // ---------- SOURCES ----------
-// Each source returns a list of deals:
-// { title, price, was, cat, store, url }  (price/was can be null)
-// Turn a source on by setting enabled: true.
+// Each source is an async function returning deals shaped like:
+// { title, price, was, cat, store, url }   (price/was can be null)
+// When a retailer approves your affiliate application, write a function that
+// reads their product feed, add it here, and set enabled: true.
 const sources = [
-  // Read OzBargain's terms of use (or ask them) BEFORE switching this on.
-  { name: "OzBargain RSS", enabled: false, run: fromOzBargain },
-  // When a retailer approves your affiliate application, add a function
-  // here that reads their product feed and returns deals in the same shape.
+  // { name: "Example affiliate feed", enabled: false, run: async () => [] },
 ];
-
-const tag = (s, t) => (s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [, ""])[1]
-  .replace(/<!\[CDATA\[|\]\]>/g, "").trim();
-const decode = s => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
-const num = s => parseFloat(String(s).replace(/,/g, ""));
-
-function guessCategory(t) {
-  t = t.toLowerCase();
-  if (/gift card|voucher|% off|\$\d+ off/.test(t)) return "Vouchers";
-  if (/iphone|galaxy|pixel|phone|sim /.test(t)) return "Mobile";
-  if (/ps5|xbox|switch|playstation|nintendo/.test(t)) return "Gaming";
-  if (/washer|dryer|fridge|dishwasher/.test(t)) return "Appliances";
-  if (/vacuum|air fryer|coffee|kettle|plug|camera/.test(t)) return "Home";
-  if (/tv|laptop|monitor|headphone|earbuds|ipad|macbook|watch|speaker/.test(t)) return "Tech";
-  return "Other";
-}
-
-async function fromOzBargain() {
-  const res = await fetch("https://www.ozbargain.com.au/deals/feed", {
-    headers: { "User-Agent": "ShopDealsBot/1.0 (contact: YOUR_EMAIL_HERE)" }
-  });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const xml = await res.text();
-  const out = [];
-  for (const item of xml.split("<item>").slice(1)) {
-    const full = decode(tag(item, "title"));
-    const link = tag(item, "link");
-    const at = full.match(/@\s*([^@]+?)\s*$/);       // titles end with "@ Store"
-    if (!at) continue;
-    const store = Object.values(TRUSTED).find(n => n.toLowerCase() === at[1].toLowerCase());
-    if (!store || store === "OzBargain") continue;    // only stores on our list
-    const title = full.replace(/\s*@\s*[^@]+$/, "");
-    const p = title.match(/\$\s?([\d,]+(?:\.\d+)?)/);
-    const w = title.match(/(?:was|rrp|usually)\s*\$\s?([\d,]+(?:\.\d+)?)/i);
-    const price = p ? num(p[1]) : null;
-    let was = w ? num(w[1]) : null;
-    if (was !== null && (price === null || was <= price)) was = null;
-    out.push({ title, price, was, cat: guessCategory(title), store, url: link });
-  }
-  return out;
-}
 
 // ---------- MAIN ----------
 const file = new URL("../deals.json", import.meta.url);
@@ -104,9 +60,10 @@ for (const s of sources) {
   }
 }
 
-const cutoff = Date.now() - MAX_AGE_DAYS * 864e5;
+const now = Date.now();
 const deals = [...known.values()]
-  .filter(d => Date.parse(d.firstSeen) > cutoff)
+  .filter(d => checkUrl(d.url))
+  .filter(d => d.expires ? Date.parse(d.expires) > now : Date.parse(d.firstSeen) > now - MAX_AGE_DAYS * 864e5)
   .sort((a, b) => Date.parse(b.firstSeen) - Date.parse(a.firstSeen))
   .slice(0, MAX_DEALS);
 

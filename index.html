@@ -79,7 +79,7 @@ button.add{background:var(--tag);color:var(--tagink);border:0;border-radius:8px;
     </form>
   </details>
 
-  <p class="note">Deals found on 22 Nov 2026 (a snapshot, not live). OzBargain links open the deal post, which has its own Go to Deal button to the store. Check price and stock at the store before you buy.</p>
+  <p class="note">Every link goes to a store on our trusted list. Prices and stock change fast, so check at the store before you buy.</p>
 </div>
 
 <script>
@@ -94,8 +94,7 @@ const TRUSTED = {
   "coles.com.au": "Coles",
   "harveynorman.com.au": "Harvey Norman",
   "thegoodguys.com.au": "The Good Guys",
-  "mobileciti.com.au": "Mobileciti",
-  "ozbargain.com.au": "OzBargain"
+  "mobileciti.com.au": "Mobileciti"
 };
 
 // Returns the retailer name if the link is https and the hostname is exactly
@@ -115,7 +114,7 @@ let SAMPLE = [];
 let deals = [];
 fetch("deals.json?v=" + Date.now()).then(r => r.json()).then(j => {
   // Defence in depth: only show deals whose link passes the trusted list.
-  SAMPLE = j.deals.map(d => ({...d, t: Date.parse(d.firstSeen) || 0, retailer: checkUrl(d.url)})).filter(d => d.retailer);
+  SAMPLE = j.deals.map(d => ({...d, t: Date.parse(d.firstSeen) || 0, retailer: checkUrl(d.url)})).filter(d => d.retailer && !(d.expires && Date.parse(d.expires) < Date.now()));
   let saved = [];
   try{ saved = JSON.parse(localStorage.getItem("userDeals") || "[]"); }catch(e){}
   deals = saved.concat(SAMPLE);
@@ -143,7 +142,7 @@ function render(){
         <h2>${esc(d.title)}</h2>
         ${d.price != null ? `<span class="price">$${d.price.toFixed(2)}</span>` : ''}${d.was ? `<span class="was">$${d.was.toFixed(2)}</span>` : ''}
         <div class="meta">
-          <span class="ok" title="Store is on our trusted list">${esc(d.store || d.retailer)}</span><span>${esc(d.cat)}</span>${d.retailer === 'OzBargain' ? '<span>via OzBargain</span>' : ''}
+          <span class="ok" title="Store is on our trusted list">${esc(d.store || d.retailer)}</span><span>${esc(d.cat)}</span>
           <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener nofollow sponsored">View deal</a>
         </div>
       </div>
